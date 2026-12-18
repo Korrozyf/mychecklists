@@ -25,16 +25,17 @@ set -e
 for f in $(adb shell run-as "$DEBUG_PKG" ls files/shots 2>/dev/null | tr -d '\r'); do
   adb exec-out run-as "$DEBUG_PKG" cat "files/shots/$f" > "$OUT/shots/$f"
 done
+STATUS=0
 if ! grep -q "^OK (" "$OUT/instrumentation.txt"; then
-  echo "Instrumented tests failed"
+  echo "::error::Instrumented tests failed"
   adb logcat -d > "$OUT/logcat-instrumentation.txt" || true
-  exit 1
+  STATUS=1
 fi
 
 RELEASE_APK=$(ls "$APKS"/mychecklists-*.apk 2>/dev/null | head -n 1 || true)
 if [ -z "$RELEASE_APK" ]; then
   echo "No signed release APK available: smoke test skipped"
-  exit 0
+  exit $STATUS
 fi
 
 echo "== Release smoke test: $RELEASE_APK"
@@ -64,10 +65,22 @@ $UI tap text "Groceries"
 $UI wait text "Checked (1)"
 adb exec-out screencap -p > "$OUT/shots/22-release-after-restart.png"
 
+echo "== In-app language switch (English -> French) and persistence"
+$UI tap desc "Back"
+$UI tap desc "Settings"
+$UI tap text "Français"
+$UI wait text "Paramètres" 30
+adb exec-out screencap -p > "$OUT/shots/23-release-settings-french.png"
+adb shell am force-stop "$RELEASE_PKG"
+adb shell am start -W -n "$RELEASE_PKG/.ui.MainActivity"
+$UI wait text "Nouvelle checklist" 30
+adb exec-out screencap -p > "$OUT/shots/24-release-home-french.png"
+
 adb logcat -d -b crash > "$OUT/crash-log.txt" || true
 if grep -q "$RELEASE_PKG" "$OUT/crash-log.txt"; then
-  echo "The release build crashed:"
+  echo "::error::The release build crashed"
   cat "$OUT/crash-log.txt"
   exit 1
 fi
 echo "Release smoke test passed"
+exit $STATUS

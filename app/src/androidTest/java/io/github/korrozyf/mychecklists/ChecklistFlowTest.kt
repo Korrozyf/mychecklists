@@ -1,9 +1,7 @@
 package io.github.korrozyf.mychecklists
 
 import android.graphics.Bitmap
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -14,7 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
-import androidx.core.os.LocaleListCompat
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,8 +48,6 @@ class ChecklistFlowTest {
         runBlocking { app.repository.replaceAll(emptyList())?.join() }
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             app.settings.setTheme(ThemeMode.LIGHT)
-            app.settings.setLanguage("en")
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
         }
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
@@ -135,35 +132,36 @@ class ChecklistFlowTest {
     }
 
     @Test
-    fun switchLanguageAndTheme() {
+    fun swipeUndoDuplicateAndDarkTheme() {
         compose.waitUntilAtLeastOneExists(hasTestTag("newChecklist"), 10_000)
         compose.onNodeWithTag("newChecklist").performClick()
         compose.onNodeWithTag("checklistNameField").performTextInput("Trip")
         compose.onNodeWithTag("confirmDetails").performClick()
-        addItems("Passport", "Charger")
+        addItems("Passport", "Charger", "Tickets")
         compose.onNodeWithTag("item_Charger").performClick()
-        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-
-        compose.waitUntilAtLeastOneExists(hasTestTag("checklistCard"), 5_000)
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { app.settings.setTheme(ThemeMode.DARK) }
-        shot("10-home-dark")
-
-        compose.onNodeWithContentDescription("Settings").assertExists()
-        compose.onNodeWithTag("checklistCard").performClick()
-        compose.waitUntilAtLeastOneExists(hasTestTag("item_Passport"), 5_000)
-        shot("11-checklist-dark")
-        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            app.settings.setLanguage("fr")
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fr"))
-        }
-        compose.waitUntilAtLeastOneExists(hasText("Nouvelle checklist"), 10_000)
-        compose.onNodeWithText("Nouvelle checklist").assertIsDisplayed()
-        shot("12-home-french-dark")
-        compose.onNodeWithTag("checklistCard").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag("headerChecked"), 5_000)
-        compose.onNodeWithText("Cochés (1)").assertIsDisplayed()
-        shot("13-checklist-french-dark")
+
+        // Swipe to delete, then undo.
+        compose.onNodeWithTag("item_Tickets").performTouchInput { swipeLeft() }
+        compose.waitUntilDoesNotExist(hasTestTag("item_Tickets"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("Undo"), 5_000)
+        shot("10-swipe-delete-undo")
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("item_Tickets"), 5_000)
+
+        // Duplicate: the copy opens with every item unchecked.
+        compose.onNodeWithTag("moreButton").performClick()
+        compose.onNodeWithText("Duplicate").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Trip (copy)"), 5_000)
+        compose.onNodeWithTag("headerChecked").assertDoesNotExist()
+        compose.onNodeWithTag("item_Charger").assertExists()
+
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntilAtLeastOneExists(hasText("Trip (copy)"), 5_000)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { app.settings.setTheme(ThemeMode.DARK) }
+        shot("11-home-dark")
+        compose.onNodeWithText("Trip").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag("item_Passport"), 5_000)
+        shot("12-checklist-dark")
     }
 }
