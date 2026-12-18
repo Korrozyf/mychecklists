@@ -46,7 +46,7 @@ $UI wait id newChecklist 30
 adb exec-out screencap -p > "$OUT/shots/20-release-home.png"
 $UI tap id newChecklist
 adb shell input text "Groceries"
-$UI tap id confirmDetails
+$UI tap text "Save"
 $UI tap id addItemField
 adb shell input text "Milk"
 $UI tap id addItemButton
