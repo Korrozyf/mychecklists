@@ -88,7 +88,7 @@
     <string name="version_format">Version %1$s</string>
     <string name="widget_all_done">Tout est fait ! 🎉</string>
     <string name="widget_empty">Aucun élément</string>
-    <string name="widget_missing">Checklist introuvable. Touchez pour ouvrir MyChecklists.</string>
+    <string name="widget_missing">Aucune checklist choisie. Touchez pour en choisir une.</string>
     <string name="widget_no_checklist">Créez d\'abord une checklist dans l\'application.</string>
     <string name="widget_pick_checklist">Choisir une checklist</string>
     <string name="widget_description">Affiche les éléments restant à faire d\'une checklist</string>

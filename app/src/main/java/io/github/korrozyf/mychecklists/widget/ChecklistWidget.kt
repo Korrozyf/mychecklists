@@ -1,5 +1,6 @@
 package io.github.korrozyf.mychecklists.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -17,6 +18,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
@@ -55,12 +57,13 @@ class ChecklistWidget : GlanceAppWidget() {
         val repo = context.app.repository
         val res = context.localized()
         val locale = context.appLocale()
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         provideContent {
             val data by repo.data.collectAsState()
             val checklistId = currentState(KEY_CHECKLIST_ID)
             val checklist = data.checklists.find { it.id == checklistId }
             GlanceTheme {
-                WidgetContent(context, res, locale, checklist)
+                WidgetContent(context, res, locale, checklist, appWidgetId)
             }
         }
     }
@@ -78,11 +81,18 @@ class ChecklistWidget : GlanceAppWidget() {
                 .setData(Uri.parse("mychecklists://checklist/${checklistId ?: ""}"))
                 .putExtra(MainActivity.EXTRA_CHECKLIST_ID, checklistId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        /** Opens the checklist picker for an already placed widget. */
+        fun pickIntent(context: Context, appWidgetId: Int): Intent =
+            Intent(context, WidgetConfigActivity::class.java)
+                .setData(Uri.parse("mychecklists://widget/$appWidgetId"))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }
 
 @Composable
-private fun WidgetContent(context: Context, res: Context, locale: java.util.Locale, checklist: Checklist?) {
+private fun WidgetContent(context: Context, res: Context, locale: java.util.Locale, checklist: Checklist?, appWidgetId: Int) {
     val textColor = GlanceTheme.colors.onSurface
     Column(
         modifier = GlanceModifier
@@ -93,10 +103,12 @@ private fun WidgetContent(context: Context, res: Context, locale: java.util.Loca
             .padding(12.dp),
     ) {
         if (checklist == null) {
+            // No checklist chosen yet (or it was deleted): tapping opens the picker for this widget.
             Text(
                 text = res.getString(R.string.widget_missing),
                 style = TextStyle(color = textColor),
-                modifier = GlanceModifier.clickable(actionStartActivity(ChecklistWidget.openIntent(context, null))),
+                modifier = GlanceModifier.fillMaxSize()
+                    .clickable(actionStartActivity(ChecklistWidget.pickIntent(context, appWidgetId))),
             )
         } else {
             Row(

@@ -89,7 +89,7 @@
     <string name="version_format">Version %1$s</string>
     <string name="widget_all_done">All done! 🎉</string>
     <string name="widget_empty">No items</string>
-    <string name="widget_missing">Checklist not found. Tap to open MyChecklists.</string>
+    <string name="widget_missing">No checklist selected. Tap to choose one.</string>
     <string name="widget_no_checklist">Create a checklist in the app first.</string>
     <string name="widget_pick_checklist">Choose a checklist</string>
     <string name="widget_description">Shows the items still to do of a checklist</string>

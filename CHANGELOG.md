@@ -2,6 +2,11 @@
 
 All notable changes to MyChecklists are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.0.1
+
+- Widget: the checklist picker now always opens when the widget is placed. On Android 12 and later the launcher skipped it, so the widget showed no checklist.
+- Widget: when no checklist is selected (or the selected one was deleted), tapping the widget opens the picker instead of the app.
+
 ## 1.0.0
 
 First release.
