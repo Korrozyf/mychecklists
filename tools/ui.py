@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Tiny UI Automator helper used by the release smoke test (CI only).
+
+Usage: ui.py wait|tap  text|desc|class  VALUE  [timeout_seconds]
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+ATTRS = {"text": "text", "desc": "content-desc", "class": "class"}
+
+
+def dump():
+    subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True)
+    out = subprocess.run(["adb", "shell", "cat", "/sdcard/ui.xml"], capture_output=True, text=True).stdout
+    start = out.find("<?xml")
+    return out[start:] if start >= 0 else ""
+
+
+def find(attr, value, timeout):
+    end = time.time() + timeout
+    while time.time() < end:
+        xml = dump()
+        if xml:
+            try:
+                root = ET.fromstring(xml)
+            except ET.ParseError:
+                root = None
+            if root is not None:
+                for node in root.iter("node"):
+                    if node.get(attr) == value:
+                        b = [int(x) for x in re.findall(r"\d+", node.get("bounds", ""))]
+                        return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+        time.sleep(1)
+    print(f"NOT FOUND: {attr}={value!r}", file=sys.stderr)
+    print(xml, file=sys.stderr)
+    sys.exit(1)
+
+
+def main():
+    action, kind, value = sys.argv[1], sys.argv[2], sys.argv[3]
+    timeout = float(sys.argv[4]) if len(sys.argv) > 4 else 20
+    x, y = find(ATTRS[kind], value, timeout)
+    if action == "tap":
+        subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=True)
+        time.sleep(1)
+    print(f"{action} {kind}={value!r} at {x},{y}")
+
+
+if __name__ == "__main__":
+    main()
