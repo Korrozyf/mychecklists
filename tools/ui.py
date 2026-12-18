@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny UI Automator helper used by the release smoke test (CI only).
 
-Usage: ui.py wait|tap  text|desc|class  VALUE  [timeout_seconds]
+Usage: ui.py wait|tap  text|desc|class|id  VALUE  [timeout_seconds]
 """
 import re
 import subprocess
@@ -9,7 +9,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-ATTRS = {"text": "text", "desc": "content-desc", "class": "class"}
+ATTRS = {"text": "text", "desc": "content-desc", "class": "class", "id": "resource-id"}
 
 
 def dump():

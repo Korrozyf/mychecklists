@@ -21,7 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
@@ -42,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     /** File received from another app ("Open with" / "Share"), to import after confirmation. */
     private val importRequest = mutableStateOf<Uri?>(null)
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -50,7 +55,8 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle()
             MyChecklistsTheme(settings) {
-                Surface {
+                // Test tags are exposed as resource ids so that UI Automator can drive the release build.
+                Surface(Modifier.semantics { testTagsAsResourceId = true }) {
                     AppNavigation(openRequest, importRequest, isAppInDarkTheme(settings))
                 }
             }

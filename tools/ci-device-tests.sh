@@ -42,18 +42,18 @@ echo "== Release smoke test: $RELEASE_APK"
 adb logcat -c || true
 adb install -r -g "$RELEASE_APK"
 adb shell am start -W -n "$RELEASE_PKG/.ui.MainActivity"
-$UI wait text "New checklist" 30
+$UI wait id newChecklist 30
 adb exec-out screencap -p > "$OUT/shots/20-release-home.png"
-$UI tap text "New checklist"
+$UI tap id newChecklist
 adb shell input text "Groceries"
-$UI tap text "Save"
-$UI tap class "android.widget.EditText"
+$UI tap id confirmDetails
+$UI tap id addItemField
 adb shell input text "Milk"
-$UI tap desc "Add item"
+$UI tap id addItemButton
 adb shell input text "Eggs"
-$UI tap desc "Add item"
-$UI tap text "Milk"
-$UI wait text "Checked (1)"
+$UI tap id addItemButton
+$UI tap id item_Milk
+$UI wait id headerChecked
 adb shell input keyevent 111 || true
 adb exec-out screencap -p > "$OUT/shots/21-release-checklist.png"
 
@@ -61,19 +61,20 @@ echo "== Persistence after restart"
 adb shell am force-stop "$RELEASE_PKG"
 adb shell am start -W -n "$RELEASE_PKG/.ui.MainActivity"
 $UI wait text "1/2 checked" 30
-$UI tap text "Groceries"
-$UI wait text "Checked (1)"
+$UI tap id checklistCard
+$UI wait id headerChecked
+$UI wait id item_Eggs
 adb exec-out screencap -p > "$OUT/shots/22-release-after-restart.png"
 
 echo "== In-app language switch (English -> French) and persistence"
 $UI tap desc "Back"
 $UI tap desc "Settings"
-$UI tap text "Français"
+$UI tap id lang_fr
 $UI wait text "Paramètres" 30
 adb exec-out screencap -p > "$OUT/shots/23-release-settings-french.png"
 adb shell am force-stop "$RELEASE_PKG"
 adb shell am start -W -n "$RELEASE_PKG/.ui.MainActivity"
-$UI wait text "Nouvelle checklist" 30
+$UI wait text "1/2 cochés" 30
 adb exec-out screencap -p > "$OUT/shots/24-release-home-french.png"
 
 adb logcat -d -b crash > "$OUT/crash-log.txt" || true
