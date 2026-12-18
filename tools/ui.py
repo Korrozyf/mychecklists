@@ -29,6 +29,15 @@ def find(attr, value, timeout):
             except ET.ParseError:
                 root = None
             if root is not None:
+                # A system "<app> isn't responding" dialog from another app (often the emulator's
+                # launcher) can cover the screen: dismiss it with "Wait" and look again.
+                anr = [n for n in root.iter("node") if n.get("resource-id") == "android:id/aerr_wait"
+                       or (n.get("package") == "android" and n.get("text") == "Wait")]
+                if anr:
+                    b = [int(x) for x in re.findall(r"\d+", anr[0].get("bounds", ""))]
+                    subprocess.run(["adb", "shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)])
+                    time.sleep(1)
+                    continue
                 for node in root.iter("node"):
                     if node.get(attr) == value:
                         b = [int(x) for x in re.findall(r"\d+", node.get("bounds", ""))]
