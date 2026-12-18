@@ -35,7 +35,15 @@ def find(attr, value, timeout):
                         return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
         time.sleep(1)
     print(f"NOT FOUND: {attr}={value!r}", file=sys.stderr)
-    print(xml, file=sys.stderr)
+    import os
+    out = os.environ.get("OUT", "device-output")
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "ui-failure.xml"), "w") as f:
+        f.write(xml)
+    with open(os.path.join(out, "ui-failure.png"), "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+    with open(os.path.join(out, "ui-failure-logcat.txt"), "w") as f:
+        f.write(subprocess.run(["adb", "logcat", "-d"], capture_output=True, text=True).stdout)
     sys.exit(1)
 
 
