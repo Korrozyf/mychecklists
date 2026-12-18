@@ -51,7 +51,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,7 +105,7 @@ fun HomeScreen(
         topBar = {
             if (searching) {
                 val focus = remember { FocusRequester() }
-                LaunchedEffect(Unit) { focus.requestFocus() }
+                AutoFocus(focus)
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = { searching = false; query = "" }) {

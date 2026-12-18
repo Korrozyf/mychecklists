@@ -91,7 +91,6 @@ fun ChecklistDetailsDialog(
     var emoji by rememberSaveable { mutableStateOf(initialEmoji) }
     var color by rememberSaveable { mutableStateOf(initialColor) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     val valid = title.text.isNotBlank()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -109,6 +108,7 @@ fun ChecklistDetailsDialog(
                     }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("checklistNameField"),
                 )
+                AutoFocus(focus)
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.icon), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(8.dp))
@@ -177,7 +177,6 @@ private fun ColorDot(key: String?, selected: Boolean, dark: Boolean, description
 fun EditItemDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit) {
     var text by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_item)) },
@@ -191,6 +190,7 @@ fun EditItemDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> U
                 }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("editItemField"),
             )
+            AutoFocus(focus)
         },
         confirmButton = {
             TextButton(onClick = { onSave(text.text) }, enabled = text.text.isNotBlank()) { Text(stringResource(R.string.save)) }
@@ -334,5 +334,14 @@ fun ReminderDialog(
             },
             dismissButton = { TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** Requests focus once the target is attached. Dialogs compose their content in a separate window. */
+@Composable
+fun AutoFocus(requester: FocusRequester) {
+    LaunchedEffect(requester) {
+        kotlinx.coroutines.delay(100)
+        runCatching { requester.requestFocus() }
     }
 }
